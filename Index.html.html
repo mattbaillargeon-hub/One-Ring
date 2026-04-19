@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <!-- iOS & Android viewport: no zoom on tap, fills screen edge to edge -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+
+  <!-- iOS home-screen web app -->
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="The One Ring"/>
+
+  <!-- Android Chrome -->
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="theme-color" content="#d6c49a"/>
+
+  <title>The One Ring — Hero Tracker</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── RESET & BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --parchment:    #d6c49a;
+      --card-bg:      rgba(255,248,225,0.93);
+      --card-border:  rgba(140,90,20,0.32);
+      --gold-dark:    #5a2e02;
+      --gold-mid:     #8b5e1a;
+      --gold-light:   #c9922a;
+      --gold-pale:    #9a6a28;
+      --ink:          #2c1a04;
+      --ink-mid:      #3d1e02;
+      --ink-light:    #7a5010;
+      --safe-bottom:  env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      /* prevent iOS bounce / overscroll */
+      overscroll-behavior: none;
+      background: var(--parchment);
+      font-family: 'IM Fell English', Georgia, serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* ── APP SHELL ── */
+    #app {
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse at 30% 0%,  rgba(255,240,190,0.55) 0%, transparent 55%),
+        radial-gradient(ellipse at 70% 100%, rgba(200,170,110,0.35) 0%, transparent 55%),
+        var(--parchment);
+      padding: 20px 14px calc(130px + var(--safe-bottom));
+      color: var(--ink);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── HEADER ── */
+    .header { text-align: center; margin-bottom: 22px; }
+    .header-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #8b5e1a, #c9922a, #8b5e1a, transparent);
+      margin: 5px 0;
+    }
+    .title-main {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(18px, 5.5vw, 28px);
+      color: var(--gold-dark);
+      letter-spacing: 0.1em;
+      line-height: 1.25;
+    }
+    .title-sub {
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      color: var(--gold-pale);
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 4px;
+      padding: 18px 16px;
+      margin-bottom: 13px;
+      box-shadow: 0 3px 14px rgba(80,40,0,0.16), inset 0 1px 0 rgba(255,255,255,0.55);
+    }
+
+    .sec-head {
+      font-family: 'Cinzel', serif;
+      font-size: 9.5px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold-mid);
+      text-align: center;
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 9px;
+    }
+    .sec-head::before, .sec-head::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(140,90,20,0.45));
+    }
+    .sec-head::after { transform: scaleX(-1); }
+
+    /* ── NAME INPUT ── */
+    .name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid rgba(140,90,20,0.42);
+      color: var(--ink-mid);
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(17px, 5vw, 24px);
+      text-align: center;
+      padding: 8px 8px;
+      letter-spacing: 0.07em;
+      outline: none;
+      transition: border-color 0.3s;
+      /* iOS: remove inner shadow on inputs */
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+    .name-input:focus { border-bottom-color: var(--gold-light); }
+    .name-input::placeholder { color: rgba(100,60,10,0.28); font-size: 13px; }
+
+    /* ── THREE DIAMONDS ROW ── */
+    .three-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 4px 0;
+    }
+    .d-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1;
+    }
+    .d-label {
+      font-family: 'Cinzel', serif;
+      font-size: 8.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ── DIAMOND WRAPPERS ── */
+    .d-wrap, .center-wrap, .sat-wrap {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      /* ensure minimum tap target 44×44 for accessibility */
+      min-width: 44px; min-height: 44px;
+    }
+    .d-wrap svg, .center-wrap svg, .sat-wrap svg { display: block; }
+
+    /* Value labels — purely display, no interaction */
+    .d-num {
+      position: absolute; z-index: 2;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 20px; color: var(--ink);
+      text-align: center; width: 50px;
+      pointer-events: none; user-select: none;
+      line-height: 1;
+    }
+    .d-num-big {
+      position: absolute; z-index: 2;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 28px; color: var(--ink);
+      text-align: center; width: 70px;
+      pointer-events: none; user-select: none;
+      line-height: 1;
+    }
+    .d-num-sat {
+      position: absolute; z-index: 2;
+      font-family: 'Cinzel', serif;
+      font-size: 15px; color: var(--ink);
+      text-align: center; width: 36px;
+      pointer-events: none; user-select: none;
+      line-height: 1;
+    }
+
+    /* Active glow */
+    .d-wrap.active polygon,
+    .center-wrap.active polygon,
+    .sat-wrap.active polygon {
+      stroke: var(--gold-light) !important;
+      stroke-width: 2.4 !important;
+    }
+    .d-wrap.active svg,
+    .center-wrap.active svg,
+    .sat-wrap.active svg {
+      filter: drop-shadow(0 0 5px rgba(200,140,30,0.5));
+    }
+
+    /* ── COMPOUND DIAMONDS ── */
+    .two-compounds {
+      display: flex;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 4px 0;
+    }
+    .compound-col {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 0;
+    }
+    .compound-main-lbl {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #6b3e0e;
+      text-align: center;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+    .sat-group {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .sat-lbl {
+      font-family: 'Cinzel', serif;
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-pale);
+      text-align: center;
+      line-height: 1;
+    }
+    .sat-gap { height: 8px; }
+
+    /* ── CONDITIONS ── */
+    .cond-pair { display: flex; gap: 20px; align-items: flex-start; }
+    .cond-col  { display: flex; flex-direction: column; gap: 10px; }
+    .cond-row  { display: flex; align-items: center; gap: 9px; }
+
+    .cond-box {
+      width: 24px; height: 24px;   /* slightly bigger for touch */
+      border: 1.5px solid rgba(140,90,20,0.52);
+      border-radius: 3px;
+      background: rgba(255,255,255,0.4);
+      cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: transparent;
+      transition: all .2s;
+      /* prevent iOS double-tap zoom */
+      touch-action: manipulation;
+    }
+    .cond-box.on {
+      background: rgba(160,40,20,0.14);
+      border-color: #a03020;
+      color: #a03020;
+    }
+    .cond-name {
+      font-family: 'IM Fell English', serif;
+      font-size: 16px; color: var(--ink-mid); font-style: italic;
+    }
+
+    .inj-wrap  { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .inj-label {
+      font-family: 'Cinzel', serif; font-size: 8.5px;
+      letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-pale);
+    }
+    .inj-input {
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(140,90,20,0.28);
+      border-radius: 3px;
+      color: var(--ink-mid);
+      font-family: 'IM Fell English', serif; font-style: italic; font-size: 15px;
+      padding: 7px 9px; outline: none;
+      transition: border-color .2s;
+      -webkit-appearance: none;
+      width: 100%;
+    }
+    .inj-input:focus { border-color: var(--gold-light); }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      font-family: 'Cinzel', serif; font-size: 8px;
+      letter-spacing: 0.28em; color: rgba(80,50,10,0.32);
+      text-transform: uppercase; margin-top: 26px;
+    }
+
+    /* ── FLOATING STEPPER OVERLAY ── */
+    .stepper-overlay {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 300;
+      display: flex; justify-content: center;
+      pointer-events: none;
+    }
+
+    .stepper-panel {
+      position: relative;
+      width: 100%; max-width: 480px;
+      background: linear-gradient(170deg, rgba(255,250,228,0.98) 0%, rgba(242,228,195,1) 100%);
+      border-top: 1.5px solid rgba(140,90,20,0.38);
+      border-left: 1px solid rgba(140,90,20,0.18);
+      border-right: 1px solid rgba(140,90,20,0.18);
+      border-radius: 16px 16px 0 0;
+      /* safe-area bottom padding for iPhone notch / home bar */
+      padding: 16px 28px calc(18px + var(--safe-bottom));
+      box-shadow: 0 -8px 32px rgba(80,40,0,0.22);
+      pointer-events: all;
+
+      transform: translateY(100%);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.34,1.15,0.64,1), opacity 0.2s ease;
+      will-change: transform;
+    }
+
+    .stepper-panel.visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* drag handle hint */
+    .panel-handle {
+      width: 36px; height: 4px;
+      background: rgba(140,90,20,0.25);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+
+    .stepper-field-name {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--gold-mid);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .stepper-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .big-btn {
+      width: 58px; height: 58px;
+      background: rgba(140,90,20,0.09);
+      border: 1.5px solid rgba(140,90,20,0.4);
+      border-radius: 50%;
+      color: var(--gold-dark);
+      font-size: 32px; line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, transform 0.1s;
+      user-select: none; -webkit-user-select: none;
+      /* prevent delay on iOS */
+      touch-action: manipulation;
+    }
+    .big-btn:active { transform: scale(0.9); background: rgba(140,90,20,0.25); }
+
+    .stepper-val {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 42px;
+      color: var(--ink);
+      min-width: 64px;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .stepper-close {
+      position: absolute;
+      top: 14px; right: 16px;
+      font-family: 'Cinzel', serif;
+      font-size: 10px; letter-spacing: 0.15em;
+      color: var(--gold-pale);
+      cursor: pointer;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border: 1px solid rgba(140,90,20,0.22);
+      border-radius: 3px;
+      background: transparent;
+      touch-action: manipulation;
+    }
+    .stepper-close:active { background: rgba(140,90,20,0.12); }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-line"></div>
+    <div class="title-main">The One Ring</div>
+    <div class="title-sub">Session Tracker · Heroes of Middle-earth</div>
+    <div class="header-line" style="margin-top:5px"></div>
+  </div>
+
+  <!-- Character Name -->
+  <div class="card">
+    <div class="sec-head">Character Name</div>
+    <input class="name-input" id="name" type="text" placeholder="Enter hero name…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+  </div>
+
+  <!-- Points & Scores -->
+  <div class="card">
+    <div class="sec-head">Points &amp; Scores</div>
+    <div class="three-row">
+      <div class="d-item">
+        <div class="d-label">Adventure<br/>Points</div>
+        <div class="d-wrap" id="wrap-adventurePoints" data-field="adventurePoints" onclick="selectField('adventurePoints')">
+          <!-- SVG injected by JS -->
+          <span class="d-num" id="val-adventurePoints">0</span>
+        </div>
+      </div>
+      <div class="d-item">
+        <div class="d-label">Skill<br/>Points</div>
+        <div class="d-wrap" id="wrap-skillPoints" data-field="skillPoints" onclick="selectField('skillPoints')">
+          <span class="d-num" id="val-skillPoints">0</span>
+        </div>
+      </div>
+      <div class="d-item">
+        <div class="d-label">Fellowship<br/>Score</div>
+        <div class="d-wrap" id="wrap-fellowshipScore" data-field="fellowshipScore" onclick="selectField('fellowshipScore')">
+          <span class="d-num" id="val-fellowshipScore">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Endurance & Hope -->
+  <div class="card">
+    <div class="sec-head">Endurance &amp; Hope</div>
+    <div class="two-compounds">
+
+      <!-- ENDURANCE column -->
+      <div class="compound-col">
+        <div class="compound-main-lbl">Current<br/>Endurance</div>
+
+        <div class="sat-group">
+          <div class="sat-lbl">Load</div>
+          <div class="sat-wrap" id="wrap-load" data-field="load" onclick="selectField('load')">
+            <span class="d-num-sat" id="val-load">0</span>
+          </div>
+        </div>
+
+        <div class="sat-gap"></div>
+
+        <div class="center-wrap" id="wrap-endurance" data-field="endurance" onclick="selectField('endurance')">
+          <span class="d-num-big" id="val-endurance">26</span>
+        </div>
+
+        <div class="sat-gap"></div>
+
+        <div class="sat-group">
+          <div class="sat-wrap" id="wrap-fatigue" data-field="fatigue" onclick="selectField('fatigue')">
+            <span class="d-num-sat" id="val-fatigue">0</span>
+          </div>
+          <div class="sat-lbl">Fatigue</div>
+        </div>
+      </div>
+
+      <!-- HOPE column -->
+      <div class="compound-col">
+        <div class="compound-main-lbl">Current<br/>Hope</div>
+
+        <div class="sat-group">
+          <div class="sat-lbl">Shadow</div>
+          <div class="sat-wrap" id="wrap-shadow" data-field="shadow" onclick="selectField('shadow')">
+            <span class="d-num-sat" id="val-shadow">0</span>
+          </div>
+        </div>
+
+        <div class="sat-gap"></div>
+
+        <div class="center-wrap" id="wrap-hope" data-field="hope" onclick="selectField('hope')">
+          <span class="d-num-big" id="val-hope">12</span>
+        </div>
+
+        <div class="sat-gap"></div>
+
+        <div class="sat-group">
+          <div class="sat-wrap" id="wrap-shadowScars" data-field="shadowScars" onclick="selectField('shadowScars')">
+            <span class="d-num-sat" id="val-shadowScars">0</span>
+          </div>
+          <div class="sat-lbl">Shadow Scars</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Conditions -->
+  <div class="card">
+    <div class="sec-head">Conditions</div>
+    <div class="cond-pair">
+      <div class="cond-col">
+        <div class="cond-row">
+          <div class="cond-box" id="cond-weary" onclick="toggleCond('weary')"></div>
+          <span class="cond-name">Weary</span>
+        </div>
+        <div class="cond-row">
+          <div class="cond-box" id="cond-miserable" onclick="toggleCond('miserable')"></div>
+          <span class="cond-name">Miserable</span>
+        </div>
+        <div class="cond-row">
+          <div class="cond-box" id="cond-wounded" onclick="toggleCond('wounded')"></div>
+          <span class="cond-name">Wounded</span>
+        </div>
+      </div>
+      <div class="inj-wrap">
+        <div class="inj-label">Injury</div>
+        <input class="inj-input" id="injury" type="text" placeholder="Type of injury…" autocomplete="off"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">ᚠ · The One Ring RPG · Session Companion · ᚱ</div>
+</div>
+
+<!-- Floating Stepper Panel -->
+<div class="stepper-overlay" id="overlay">
+  <div class="stepper-panel" id="stepper-panel">
+    <div class="panel-handle"></div>
+    <button class="stepper-close" onclick="dismiss()">Close</button>
+    <div class="stepper-field-name" id="stepper-label"></div>
+    <div class="stepper-controls">
+      <button class="big-btn" id="btn-minus" onclick="step(-1)">−</button>
+      <span class="stepper-val" id="stepper-val">0</span>
+      <button class="big-btn" id="btn-plus"  onclick="step(+1)">+</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── STATE ──
+  const state = {
+    adventurePoints: 0,
+    skillPoints:     0,
+    fellowshipScore: 0,
+    endurance:       26,
+    load:            0,
+    fatigue:         0,
+    hope:            12,
+    shadow:          0,
+    shadowScars:     0,
+    conditions: { weary: false, miserable: false, wounded: false },
+    injury: ''
+  };
+
+  const LABELS = {
+    adventurePoints: 'Adventure Points',
+    skillPoints:     'Skill Points',
+    fellowshipScore: 'Fellowship Score',
+    endurance:       'Endurance',
+    load:            'Load',
+    fatigue:         'Fatigue',
+    hope:            'Hope',
+    shadow:          'Shadow',
+    shadowScars:     'Shadow Scars',
+  };
+
+  // ── SVG HELPERS ──
+  function makeDiamond(w, h, variant) {
+    const pts    = `${w/2},2 ${w-2},${h/2} ${w/2},${h-2} 2,${h/2}`;
+    const fill   = variant === 'center' ? 'rgba(255,248,220,0.75)' : 'rgba(255,248,220,0.6)';
+    const stroke = variant === 'center' ? 'rgba(120,70,15,0.75)'  : 'rgba(120,70,15,0.55)';
+    const sw     = variant === 'center' ? '1.6' : '1.2';
+    const svg    = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.style.display = 'block';
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', pts);
+    poly.setAttribute('fill', fill);
+    poly.setAttribute('stroke', stroke);
+    poly.setAttribute('stroke-width', sw);
+    svg.appendChild(poly);
+    return svg;
+  }
+
+  function injectSVGs() {
+    const cfg = [
+      { id:'wrap-adventurePoints', w:70, h:70, v:'center' },
+      { id:'wrap-skillPoints',     w:70, h:70, v:'center' },
+      { id:'wrap-fellowshipScore', w:70, h:70, v:'center' },
+      { id:'wrap-endurance',       w:96, h:96, v:'center' },
+      { id:'wrap-hope',            w:96, h:96, v:'center' },
+      { id:'wrap-load',            w:46, h:46, v:'sat'    },
+      { id:'wrap-fatigue',         w:46, h:46, v:'sat'    },
+      { id:'wrap-shadow',          w:46, h:46, v:'sat'    },
+      { id:'wrap-shadowScars',     w:46, h:46, v:'sat'    },
+    ];
+    cfg.forEach(({ id, w, h, v }) => {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      // set wrap size
+      wrap.style.width  = w + 'px';
+      wrap.style.height = h + 'px';
+      wrap.insertBefore(makeDiamond(w, h, v), wrap.firstChild);
+    });
+  }
+
+  // ── RENDER ──
+  function render() {
+    Object.keys(LABELS).forEach(k => {
+      const el = document.getElementById('val-' + k);
+      if (el) el.textContent = state[k];
+    });
+    // conditions
+    ['weary','miserable','wounded'].forEach(c => {
+      const box = document.getElementById('cond-' + c);
+      if (!box) return;
+      if (state.conditions[c]) {
+        box.classList.add('on');
+        box.textContent = '✕';
+      } else {
+        box.classList.remove('on');
+        box.textContent = '';
+      }
+    });
+    // injury opacity
+    const inj = document.getElementById('injury');
+    if (inj) inj.style.opacity = state.conditions.wounded ? '1' : '0.42';
+    // stepper value
+    if (activeField) {
+      document.getElementById('stepper-val').textContent = state[activeField];
+    }
+  }
+
+  // ── ACTIVE FIELD ──
+  let activeField = null;
+
+  function selectField(key) {
+    // deactivate previous
+    if (activeField) {
+      const prev = document.getElementById('wrap-' + activeField);
+      if (prev) prev.classList.remove('active');
+    }
+    activeField = key;
+    const wrap = document.getElementById('wrap-' + key);
+    if (wrap) wrap.classList.add('active');
+
+    document.getElementById('stepper-label').textContent = LABELS[key] || key;
+    document.getElementById('stepper-val').textContent   = state[key];
+    document.getElementById('stepper-panel').classList.add('visible');
+  }
+
+  function dismiss() {
+    document.getElementById('stepper-panel').classList.remove('visible');
+    if (activeField) {
+      const wrap = document.getElementById('wrap-' + activeField);
+      if (wrap) wrap.classList.remove('active');
+    }
+    activeField = null;
+  }
+
+  function step(delta) {
+    if (!activeField) return;
+    state[activeField] = Math.max(0, state[activeField] + delta);
+    render();
+  }
+
+  // ── CONDITIONS ──
+  function toggleCond(key) {
+    state.conditions[key] = !state.conditions[key];
+    render();
+  }
+
+  // ── DISMISS ON BACKDROP TAP ──
+  document.getElementById('overlay').addEventListener('pointerdown', function(e) {
+    // if tap lands on overlay div itself (not panel), dismiss
+    if (e.target === this) dismiss();
+  });
+
+  // Dismiss if user taps in the main app area (not a diamond)
+  document.getElementById('app').addEventListener('pointerdown', function(e) {
+    if (!activeField) return;
+    const field = e.target.closest('[data-field]');
+    if (!field) dismiss();
+  });
+
+  // ── NAME & INJURY INPUTS ──
+  document.getElementById('name').addEventListener('input', function() {
+    state.name = this.value;
+  });
+  document.getElementById('injury').addEventListener('input', function() {
+    state.injury = this.value;
+  });
+
+  // ── INIT ──
+  injectSVGs();
+  render();
+</script>
+</body>
+</html>
